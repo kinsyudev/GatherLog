@@ -30,15 +30,19 @@ gather:
 - the labor it cost (`LABORPOWER_CHANGED`),
 - the proficiency used, the points it gave and the level after it (`ACTABILITY_EXPERT_CHANGED`; bonus proficiency
   from gear or buffs isn't visible to add-ons),
-- the cast just before it (`SPELLCAST_START`), and the name of the object your mouse was last on
-  when the cast began (`DRAW_DOODAD_TOOLTIP`, up to 15 s before). With the interact key that may not be the object you
-  gathered, so trust the cast name first.
+- the cast just before it (`SPELLCAST_START`), and the name of the object your mouse was last on when the cast began
+  (`DRAW_DOODAD_TOOLTIP`, up to 15 s before).
+
+`source` is what you gathered. The interact key ignores the mouse, so the hovered object isn't trusted on its own.
+`source` comes from the cast when the cast names it ("Harvest & Replant Oat Seed Bundle"), or from a recently hovered
+object that shares a word with an item you got ("Narcissus Field" and Narcissus). Otherwise it is left empty.
+`hover` always holds the hovered name as it was, right or wrong.
 
 A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out.
 
-`kind` is a best guess, from the cast and object names ("seedbed", "bundle") first, then the proficiency (Farming = crop,
-Husbandry = livestock, Gathering = plant, Mining = ore, Logging = tree, Fishing = fish), then the cast name. The raw
-fields are saved too, so you can reclassify later.
+`kind` is a best guess, from the source ("... Bundle" = bundle, "... Field" = seedbed) first, then the proficiency
+(Farming = crop, Husbandry = livestock, Gathering = plant, Mining = ore, Logging = tree, Fishing = fish), then the cast
+name. The raw fields are saved too, so you can reclassify later.
 
 ## Files
 
@@ -90,7 +94,7 @@ it updates the add-on. If you update by hand, keep it yourself.
 
 ## Limits
 
-- Tested in game on crop bundles so far. The labels for other kinds of gathering (`kind`, `source`) may need
+- Tested in game on crop bundles, seedbeds and compost so far. The labels for other kinds of gathering (`kind`, `source`) may need
   adjusting; the items, labor and proficiency don't depend on them.
 - Bonus proficiency from gear or buffs isn't available to add-ons. A gather that gives no proficiency points is saved
   without a proficiency level.

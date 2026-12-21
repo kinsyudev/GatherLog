@@ -42,6 +42,7 @@ local Tracker = {}
 local IDLE_MS = 2000          -- close a gather this long after its last event
 local CAST_WINDOW_MS = 8000   -- a cast this recent counts as the gather's action
 local TOOLTIP_WINDOW_MS = 15000
+local MAX_HOVERS = 10
 local SAME_GATHER_MS = 500    -- labor this soon after an item is the same gather's
 
 Tracker.TASK_NAMES = {
@@ -54,8 +55,8 @@ local GATHER_TASKS = { [9] = true, [10] = true, [17] = true, [33] = true, [41] =
 local now = 0               -- ui msec, advanced from OnUpdate
 local seq = 0
 local pending = nil
-local lastCast = nil        -- { name, at, ms, source }
-local lastTooltip = nil     -- { name, at }
+local lastCast = nil        -- { name, at, ms, hover }
+local hovers = {}           -- { name, at }, the last few objects hovered, newest last
 local lastTooltipRawName = nil
 local onRecord = nil        -- callback(rec)
 
@@ -167,12 +168,11 @@ local ACT_KIND = {
 }
 
 function Tracker.Classify(rec)
-    -- The cast names what you act on ("Harvest & Replant Oat Seed Bundle"); the
-    -- hovered object is only a hint, since the interact key ignores the mouse.
-    for _, text in ipairs({ rec.cast or "", rec.source or "" }) do
-        text = string.lower(text)
-        if string.find(text, "seedbed") or string.find(text, "seed bed") then return "seedbed" end
-        if string.find(text, "bundle") then return "bundle" end
+    local src = string.lower(rec.source or "")
+    if string.find(src, "bundle") then return "bundle" end
+    -- A sown seedbed is called "<crop> Field" (a wild plant isn't).
+    if string.find(src, "seedbed") or string.find(src, "seed bed") or string.find(src, " field$") then
+        return "seedbed"
     end
     for _, a in ipairs(rec.proficiency or {}) do
         local k = ACT_KIND[string.lower(a.name or "")]
@@ -188,9 +188,59 @@ end
 
 -- ---------------------------------------------------------------- gather
 
-local function hovered(t)
-    if lastTooltip ~= nil and t - lastTooltip.at <= TOOLTIP_WINDOW_MS then return lastTooltip.name end
+-- The interact key takes the nearest object, not the one under the mouse, so
+-- the hovered name alone can be anything around you (a water barrel, a
+-- neighbour's cow). The source is only filled in when something backs it up:
+--   1. the cast names it: "Harvest & Replant Oat Seed Bundle";
+--   2. a recently hovered object shares a word with an item you got:
+--      "Narcissus Field" and Narcissus, "Iron Vein" and Iron Ore.
+-- Otherwise it stays empty. The hovered name is kept as `hover` either way.
+
+local function sourceFromCast(cast)
+    if cast == nil then return nil end
+    local s = string.match(cast, "Replant (.+)$")
+    if s ~= nil then return s end
+    return string.match(cast, "^%a+ (.*[Bb]undle.*)$")
+end
+
+local function words(name)
+    local out = {}
+    for w in string.gmatch(string.lower(name or ""), "%a+") do
+        w = string.gsub(w, "s$", "")
+        if string.len(w) >= 3 then out[w] = true end
+    end
+    return out
+end
+
+local function sourceFromHover(items, seen)
+    local got = {}
+    for _, it in ipairs(items) do
+        for w in pairs(words(it.name)) do got[w] = true end
+    end
+    for i = #seen, 1, -1 do   -- newest first
+        local name = seen[i].name
+        -- a bundle is always named by its cast, so this one is just nearby
+        if not string.find(string.lower(name), "bundle") then
+            for w in pairs(words(name)) do
+                if got[w] then return name end
+            end
+        end
+    end
     return nil
+end
+
+local function hovered(t)
+    local last = hovers[#hovers]
+    if last ~= nil and t - last.at <= TOOLTIP_WINDOW_MS then return last.name end
+    return nil
+end
+
+local function recentHovers(t)
+    local out = {}
+    for _, h in ipairs(hovers) do
+        if t - h.at <= TOOLTIP_WINDOW_MS then table.insert(out, h) end
+    end
+    return out
 end
 
 local function touch()
@@ -201,13 +251,12 @@ local function touch()
         if lastCast ~= nil and t - lastCast.at <= CAST_WINDOW_MS then
             pending.cast = lastCast.name
             pending.castMs = lastCast.ms
-            -- what the mouse was on when the cast began; by the time it ends you
-            -- are often already pointing at the next one
-            pending.source = lastCast.source
+            pending.hover = lastCast.hover
             lastCast = nil   -- one cast belongs to one gather
         else
-            pending.source = hovered(t)
+            pending.hover = hovered(t)
         end
+        pending.seen = recentHovers(t)
     end
     pending.last = t
     return pending
@@ -227,7 +276,8 @@ local function finish()
         time = c.hms,
         epoch = c.raw,
         kind = "unknown",
-        source = p.source,
+        source = sourceFromCast(p.cast) or sourceFromHover(p.items, p.seen),
+        hover = p.hover,
         cast = p.cast,
         castMs = p.castMs,
         labor = p.labor,
@@ -291,7 +341,7 @@ end
 function handlers.SPELLCAST_START(name, castTime, caster)
     if caster ~= "player" then return end
     local t = uiMsec()
-    lastCast = { name = name, at = t, ms = tonumber(castTime), source = hovered(t) }
+    lastCast = { name = name, at = t, ms = tonumber(castTime), hover = hovered(t) }
 end
 
 function handlers.SPELLCAST_SUCCEEDED(caster)
@@ -302,7 +352,13 @@ end
 
 function handlers.DRAW_DOODAD_TOOLTIP(info)
     if type(info) == "table" and type(info.name) == "string" and info.name ~= "" then
-        lastTooltip = { name = info.name, at = uiMsec() }
+        local last = hovers[#hovers]
+        if last ~= nil and last.name == info.name then
+            last.at = uiMsec()
+        else
+            table.insert(hovers, { name = info.name, at = uiMsec() })
+            if #hovers > MAX_HOVERS then table.remove(hovers, 1) end
+        end
     end
 end
 

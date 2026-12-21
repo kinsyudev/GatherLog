@@ -112,7 +112,7 @@ const list=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).filter(k=
 // ---- state ----
 const $=id=>document.getElementById(id);
 let gathers=[],fmt='csv';
-const COLS=['character','date','time','kind','source','cast','labor','proficiency','proficiency_gain','proficiency_level','zone','x','y','z','item_id','item_name','count','grade','task'];
+const COLS=['character','date','time','kind','source','cast','labor','proficiency','proficiency_gain','proficiency_level','zone','x','y','z','item_id','item_name','count','grade','task','hover'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const cell=v=>{const t=String(v??'');return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
 const num=v=>v===null||v===undefined||v===''||isNaN(+v)?null:+v;
@@ -123,7 +123,7 @@ function addDay(name,text){
   const date=t.date||(name.match(/\d{4}-\d{2}-\d{2}/)||[''])[0];
   const character=t.character||(name.match(/^yield_(.+)_\d{4}-\d{2}-\d{2}/)||[])[1]||null;
   return list(t.records).filter(r=>r&&typeof r==='object').map(r=>({
-    character,date,time:r.time??null,epoch:r.epoch??null,kind:r.kind??null,source:r.source??null,cast:r.cast??null,labor:num(r.labor),
+    character,date,time:r.time??null,epoch:r.epoch??null,kind:r.kind??null,source:r.source??null,hover:r.hover??null,cast:r.cast??null,labor:num(r.labor),
     proficiency:list(r.proficiency).map(p=>({id:num(p.id),name:p.name??null,gain:num(p.gain),total:num(p.total)})),
     zone:r.zone??null,x:num(r.x),y:num(r.y),z:num(r.z),
     items:list(r.items).map(it=>({id:String(it.id??''),name:it.name??null,count:num(it.n),grade:num(it.grade),task:num(it.task)}))}));
@@ -171,7 +171,7 @@ function output(){
   const rows=[COLS.join(',')];
   for(const g of gathers){
     const pn=g.proficiency.map(p=>p.name).join('+'),pg=g.proficiency.length?g.proficiency.reduce((s,p)=>s+(p.gain||0),0):'',pl=g.proficiency.map(p=>p.total??'').join('+');
-    for(const it of g.items)rows.push([g.character,g.date,g.time,g.kind,g.source,g.cast,g.labor,pn,pg,pl,g.zone,g.x,g.y,g.z,it.id,it.name,it.count,it.grade,it.task].map(cell).join(','));
+    for(const it of g.items)rows.push([g.character,g.date,g.time,g.kind,g.source,g.cast,g.labor,pn,pg,pl,g.zone,g.x,g.y,g.z,it.id,it.name,it.count,it.grade,it.task,g.hover].map(cell).join(','));
   }
   $('text').value=rows.join('\n');
 }

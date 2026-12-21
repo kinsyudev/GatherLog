@@ -17,7 +17,7 @@ local Export = {}
 
 Export.CSV_COLUMNS = {
     "character", "date", "time", "kind", "source", "cast", "labor", "proficiency", "proficiency_gain", "proficiency_level",
-    "zone", "x", "y", "z", "item_id", "item_name", "count", "grade", "task",
+    "zone", "x", "y", "z", "item_id", "item_name", "count", "grade", "task", "hover",
 }
 
 local function str(v)
@@ -73,7 +73,7 @@ local function csvRows(who, date, rec, out)
     for _, it in ipairs(rec.items or {}) do
         local row = {
             who, date, rec.time, rec.kind, rec.source, rec.cast, rec.labor, pname, pgain, plevel,
-            rec.zone, rec.x, rec.y, rec.z, it.id, it.name, it.n, it.grade, it.task,
+            rec.zone, rec.x, rec.y, rec.z, it.id, it.name, it.n, it.grade, it.task, rec.hover,
         }
         local cells = {}
         for i = 1, #Export.CSV_COLUMNS do cells[i] = csvField(row[i]) end
@@ -90,6 +90,7 @@ local function jsonLine(who, date, rec)
     add("epoch", jsonValue(rec.epoch))
     add("kind", jsonValue(rec.kind))
     add("source", jsonValue(rec.source))
+    add("hover", jsonValue(rec.hover))
     add("cast", jsonValue(rec.cast))
     add("labor", jsonValue(tonumber(rec.labor)))
     local prof = {}
