@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GatherLog converter</title>
+<meta name="claude:search" content="A converter for the GatherLog ArcheAge Classic add-on. Drop the add-on's daily yield files onto the page from one or several players and it shows gathers per kind and item totals, and gives the data as CSV or JSON lines to copy into a spreadsheet. Everything runs in the browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef0);--dim:light-dark(#5a6268,#9aa7ad);--red:#e3120b;--slate:light-dark(#2e6f8e,#7fb6cf);--panel:light-dark(#e3ecf0,#18262d);--rule:light-dark(#cfd9de,#2a3a42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 20px 48px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:6px 12px}
+h1{font:600 clamp(32px,5vw,48px)/1.05 "Source Serif 4",Georgia,serif;margin:18px 0 8px}
+h2{font:600 24px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 12px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--dim)}
+#drop{display:grid;place-items:center;text-align:center;min-height:240px;margin:20px 0;background:var(--panel);border:2px dashed var(--slate);padding:24px;cursor:pointer}
+#drop.over{border-style:solid;background:light-dark(#d4e3ea,#1e313a)}
+#drop strong{font-size:20px;display:block;margin-bottom:6px}
+#drop code{font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--slate);color:#fff;cursor:pointer}
+button.off{background:var(--panel);color:var(--ink)}
+button:focus-visible,#drop:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px;border-top:1px solid var(--rule);padding-top:24px;margin-top:8px}
+.figs{display:flex;flex-wrap:wrap;gap:28px;margin:0 0 20px}
+.fig b{display:block;font:600 36px/1 "Source Serif 4",Georgia,serif}
+.fig span{color:var(--dim);font-size:14px}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bar i{display:block;height:14px;background:var(--slate)}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td.n{text-align:end;font-variant-numeric:tabular-nums}
+.out{margin-top:28px;border-top:1px solid var(--rule);padding-top:24px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+textarea{width:100%;min-height:240px;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--rule);padding:10px}
+#status{color:var(--dim);font-size:14px}
+.warn{color:var(--red)}
+.hide{display:none}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<span class="tab">GatherLog</span>
+<h1>Turn your GatherLog files into a spreadsheet</h1>
+<p class="lead">Nothing is uploaded: the files are read in this browser only.</p>
+
+<div id="drop" tabindex="0" role="button" aria-label="Choose GatherLog yield files">
+  <div>
+    <strong>Drop your yield files here, or click to choose them</strong>
+    <p>They are in <code>Documents\AAClassic\Addon\GatherLog\.data\</code>, named like <code>yield_Name_2026-12-21.txt</code>. Select all of them at once; files from several players can go in together.</p>
+  </div>
+</div>
+<input id="file" type="file" multiple accept=".txt" class="hide">
+<p id="status"></p>
+
+<section id="res" class="hide">
+  <div class="figs" id="figs"></div>
+  <div class="grid">
+    <div><h2>Gathers by kind</h2><div id="kinds"></div></div>
+    <div><h2>Items gathered</h2><div class="scroll"><table><thead><tr><th>Kind</th><th>Item</th><th>Total</th><th>Gathers</th></tr></thead><tbody id="items"></tbody></table></div></div>
+  </div>
+  <div class="out">
+    <h2>Copy the data</h2>
+    <div class="row">
+      <button id="fCsv">CSV (one row per item)</button>
+      <button id="fJson" class="off">JSON lines (one per gather)</button>
+      <button id="copy">Copy</button>
+      <span id="copied" aria-live="polite"></span>
+    </div>
+    <textarea id="text" readonly aria-label="Exported data"></textarea>
+    <p class="lead">Paste CSV into Google Sheets or Excel (it splits into columns), or save it as a .csv file.</p>
+  </div>
+</section>
+</main>
+<script>
+{
+// ---- reader for the Lua tables the game's addon API writes (serializeTable) ----
+function readLua(s){
+  let i=0;
+  const ws=()=>{for(;;){const c=s[i];if(c===' '||c==='\t'||c==='\r'||c==='\n')i++;else if(s.startsWith('--',i)){const j=s.indexOf('\n',i);i=j<0?s.length:j+1}else break}};
+  const fail=m=>{throw new Error(m+' at '+i)};
+  function str(){const q=s[i++];let o='';for(;;){if(i>=s.length)fail('unterminated string');const c=s[i];if(c===q){i++;return o}
+    if(c==='\\'){i++;const e=s[i];
+      if(e==='\n'){o+='\n';i++}else if(e==='\r'){o+='\n';i++;if(s[i]==='\n')i++}
+      else if(/\d/.test(e)){const m=/^\d{1,3}/.exec(s.slice(i,i+3));o+=String.fromCharCode(+m[0]);i+=m[0].length}
+      else{o+=({n:'\n',r:'\r',t:'\t',a:'\x07',b:'\b',f:'\f',v:'\v'})[e]??e;i++}}
+    else{o+=c;i++}}}
+  function val(){ws();const c=s[i];
+    if(c==='{')return tbl();
+    if(c==='"'||c==="'")return str();
+    let m=/^-?(?:0x[0-9a-f]+|\d+\.?\d*(?:e[-+]?\d+)?|\.\d+(?:e[-+]?\d+)?|inf|nan)/i.exec(s.slice(i,i+40));
+    if(m){i+=m[0].length;return Number(m[0])}
+    m=/^[A-Za-z_]\w*/.exec(s.slice(i,i+40));
+    if(m){i+=m[0].length;if(m[0]==='true')return true;if(m[0]==='false')return false;if(m[0]==='nil')return null}
+    fail('unexpected input')}
+  function tbl(){i++;const arr=[],kv={};let hasKv=false;
+    for(;;){ws();if(s[i]==='}'){i++;break}
+      if(s[i]==='['){i++;const k=val();ws();if(s[i++]!==']')fail('expected ]');ws();if(s[i++]!=='=')fail('expected =');kv[k]=val();hasKv=true}
+      else{const m=/^([A-Za-z_]\w*)\s*=(?!=)/.exec(s.slice(i,i+80));
+        if(m&&!['true','false','nil'].includes(m[1])){i+=m[0].length;kv[m[1]]=val();hasKv=true}else arr.push(val())}
+      ws();if(s[i]===','||s[i]===';')i++}
+    if(!hasKv)return arr;arr.forEach((v,n)=>kv[n+1]=v);return kv}
+  const v=val();ws();if(i<s.length)fail('trailing data');return v}
+const list=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).filter(k=>/^\d+$/.test(k)).sort((a,b)=>a-b).map(k=>v[k]):[];
+
+// ---- state ----
+const $=id=>document.getElementById(id);
+let gathers=[],fmt='csv';
+const COLS=['character','date','time','kind','source','cast','labor','proficiency','proficiency_gain','proficiency_level','zone','x','y','z','item_id','item_name','count','grade','task'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const cell=v=>{const t=String(v??'');return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+const num=v=>v===null||v===undefined||v===''||isNaN(+v)?null:+v;
+
+function addDay(name,text){
+  const t=readLua(text);
+  if(!t||typeof t!=='object'||!('records' in t))throw new Error('not a GatherLog yield file');
+  const date=t.date||(name.match(/\d{4}-\d{2}-\d{2}/)||[''])[0];
+  const character=t.character||(name.match(/^yield_(.+)_\d{4}-\d{2}-\d{2}/)||[])[1]||null;
+  return list(t.records).filter(r=>r&&typeof r==='object').map(r=>({
+    character,date,time:r.time??null,epoch:r.epoch??null,kind:r.kind??null,source:r.source??null,cast:r.cast??null,labor:num(r.labor),
+    proficiency:list(r.proficiency).map(p=>({id:num(p.id),name:p.name??null,gain:num(p.gain),total:num(p.total)})),
+    zone:r.zone??null,x:num(r.x),y:num(r.y),z:num(r.z),
+    items:list(r.items).map(it=>({id:String(it.id??''),name:it.name??null,count:num(it.n),grade:num(it.grade),task:num(it.task)}))}));
+}
+
+async function load(files){
+  const byDay=new Map(),notes=[];
+  // a day's main file wins over its _backup copy; one entry per character and day
+  const sorted=[...files].sort((a,b)=>a.name.includes('_backup')-b.name.includes('_backup'));
+  for(const f of sorted){
+    const m=f.name.match(/^yield_(?:(.+)_)?(\d{4}-\d{2}-\d{2})(?:_backup)?(?: ?\(\d+\))?\.txt$/);
+    if(!m){notes.push(f.name+': not a yield file, skipped');continue}
+    const day=(m[1]||'')+'|'+m[2];
+    if(byDay.has(day))continue;
+    try{byDay.set(day,addDay(f.name,await f.text()))}catch(e){notes.push(f.name+': '+e.message)}
+  }
+  gathers=[...byDay.keys()].sort((a,b)=>a.split('|')[1]<b.split('|')[1]?-1:a.split('|')[1]>b.split('|')[1]?1:a<b?-1:1).flatMap(d=>byDay.get(d));
+  const st=$('status');
+  st.textContent=byDay.size+' day file(s) read, '+gathers.length+' gathers.'+(notes.length?' '+notes.join('; '):'');
+  st.className=notes.length?'warn':'';
+  render();
+}
+
+function render(){
+  $('res').classList.toggle('hide',!gathers.length);
+  if(!gathers.length)return;
+  const kinds={},items={};let labor=0,count=0;
+  for(const g of gathers){
+    kinds[g.kind]=(kinds[g.kind]||0)+1;labor+=g.labor||0;
+    for(const it of g.items){const k=g.kind+'|'+it.id;const e=items[k]||(items[k]={kind:g.kind,name:it.name||'Item #'+it.id,n:0,g:0});e.n+=it.count||0;e.g++;count+=it.count||0}
+  }
+  const days=new Set(gathers.map(g=>g.date)).size,chars=new Set(gathers.map(g=>g.character)).size;
+  $('figs').innerHTML=[[gathers.length,'gathers'],[count,'items'],[labor,'labor spent'],[days,'days'],[chars,'characters']]
+    .map(([v,l])=>`<div class="fig"><b>${v.toLocaleString()}</b><span>${l}</span></div>`).join('');
+  const kl=Object.entries(kinds).sort((a,b)=>b[1]-a[1]),max=kl[0][1];
+  $('kinds').innerHTML=kl.map(([k,n])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${(n/max*100).toFixed(1)}%"></i><em>${n}</em></div>`).join('');
+  $('items').innerHTML=Object.values(items).sort((a,b)=>a.kind<b.kind?-1:a.kind>b.kind?1:b.n-a.n)
+    .map(e=>`<tr><td>${esc(e.kind)}</td><td>${esc(e.name)}</td><td class="n">${e.n.toLocaleString()}</td><td class="n">${e.g}</td></tr>`).join('');
+  output();
+}
+
+function output(){
+  $('fCsv').className=fmt==='csv'?'':'off';$('fJson').className=fmt==='json'?'':'off';
+  if(fmt==='json'){$('text').value=gathers.map(g=>JSON.stringify(g)).join('\n');return}
+  const rows=[COLS.join(',')];
+  for(const g of gathers){
+    const pn=g.proficiency.map(p=>p.name).join('+'),pg=g.proficiency.length?g.proficiency.reduce((s,p)=>s+(p.gain||0),0):'',pl=g.proficiency.map(p=>p.total??'').join('+');
+    for(const it of g.items)rows.push([g.character,g.date,g.time,g.kind,g.source,g.cast,g.labor,pn,pg,pl,g.zone,g.x,g.y,g.z,it.id,it.name,it.count,it.grade,it.task].map(cell).join(','));
+  }
+  $('text').value=rows.join('\n');
+}
+
+const drop=$('drop'),inp=$('file');
+drop.addEventListener('click',()=>inp.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+inp.addEventListener('change',()=>{if(inp.files.length)load(inp.files);inp.value=''});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)load(e.dataTransfer.files)});
+$('fCsv').addEventListener('click',()=>{fmt='csv';output()});
+$('fJson').addEventListener('click',()=>{fmt='json';output()});
+$('copy').addEventListener('click',async()=>{
+  const t=$('text');
+  try{await navigator.clipboard.writeText(t.value);$('copied').textContent='Copied.'}
+  catch{t.focus();t.select();$('copied').textContent='Press Ctrl+C to copy the selected text.'}
+});
+}
+</script>
+</body>
+</html>
