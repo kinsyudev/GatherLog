@@ -7,6 +7,18 @@ Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the f
 **Likely** is the 95% confidence interval of the number before it: the more gathers there are, the narrower it gets. Treat anything with few gathers or only one player as a first impression.
 
 
+## Cedar Tree, counted by hand
+
+29,274 trees over 17 harvests, counted by one player without GatherLog. These numbers are kept apart from the ones GatherLog recorded below, and 1 harvest is in both.
+
+| | Total | Rate | Likely | One in |
+|---|---|---|---|---|
+| Thunderstruck trees | 50 | 0.17% | 0.13 to 0.23% | 585 trees |
+| Heavy Hardwood | 2,672 | 9.1% | 8.8 to 9.5% | 11 trees |
+
+224,019 logs, 7.65 per tree.
+
+
 ## Cedar Tree (tree)
 
 1,716 gathers, 1 player, 6 labor on average.
@@ -91,5 +103,6 @@ Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the f
 - [by_level.csv](by_level.csv): the same, split by proficiency level in steps of 10,000. The level is blank when the game didn't report one, such as when a player is at a cap.
 - [items.csv](items.csv): one row per item per gather.
 - [gathers.jsonl](gathers.jsonl): one JSON object per gather.
+- [hand_counted.csv](hand_counted.csv): the harvests counted by hand, one row each.
 
 Character names, positions and clock times are removed, and each player is shown as a number.
