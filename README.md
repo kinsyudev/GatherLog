@@ -38,15 +38,19 @@ gather:
   (`DRAW_DOODAD_TOOLTIP`, up to 15 s before).
 
 `source` is what you gathered. The interact key ignores the mouse, so the hovered object isn't trusted on its own.
-`source` comes from the cast when the cast names it ("Harvest & Replant Oat Seed Bundle"), or from a recently hovered
-object that shares a word with an item you got ("Narcissus Field" and Narcissus). Otherwise it is left empty.
+`source` is what the seed or sapling grows into when you harvest and replant in one go ("Cedar Tree"). Otherwise it comes
+from the cast when the cast names it ("Collect Mineral Vein", with the rank from the hovered object), or from a
+recently hovered object that shares a word with an item you got ("Narcissus Field" and Narcissus). For logs it is the tree you hovered, if you hovered only one kind. Otherwise it
+is left empty. All stages of a plant get one name, so a "Mature Oat Bundle" is an "Oat Seed Bundle".
 `hover` always holds the hovered name as it was, right or wrong.
 
-A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out.
+A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out. The
+exception is a thunderstruck tree, which you loot: it is saved with 0 labor.
 
-`kind` is a best guess, from the source ("... Bundle" = bundle, "... Field" = seedbed) first, then the proficiency
+`kind` is a best guess: a farmhouse's mineral vein is "house ore". Otherwise it comes from the source
+("... Bundle" = bundle, "... Field" = seedbed) first, then the proficiency
 (Farming = crop, Husbandry = livestock, Gathering = plant, Mining = ore, Logging = tree, Fishing = fish), then the cast
-name. The raw fields are saved too, so you can reclassify later.
+name, then what was replanted or what came out (logs = tree, ore = ore). An instant harvest has no cast. The raw fields are saved too, so you can reclassify later.
 
 ## Files
 
@@ -98,7 +102,7 @@ it updates the add-on. If you update by hand, keep it yourself.
 
 ## Limits
 
-- Tested in game on crop bundles, seedbeds and compost so far. The labels for other kinds of gathering (`kind`, `source`) may need
+- Tested in game on crop bundles, seedbeds, compost and a farmhouse mineral vein so far. The labels for other kinds of gathering (`kind`, `source`) may need
   adjusting; the items, labor and proficiency don't depend on them.
 - Bonus proficiency from gear or buffs isn't available to add-ons. A gather that gives no proficiency points is saved
   without a proficiency level.
