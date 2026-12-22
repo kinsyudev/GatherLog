@@ -23,7 +23,7 @@ local Window = require("GatherLog/window")
 local addon = {
     name = "GatherLog",
     author = "kinsyu",
-    version = "1.0.0",
+    version = "1.0.1",
     desc = "Records the yield of every gather (crops, seedbeds, trees, ore, ...) to a file",
 }
 

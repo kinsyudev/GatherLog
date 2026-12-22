@@ -169,6 +169,8 @@ local ACT_KIND = {
 
 function Tracker.Classify(rec)
     local src = string.lower(rec.source or "")
+    -- The vein in a farmhouse, which gives far more than a wild one.
+    if string.lower(rec.cast or "") == "collect mineral vein" then return "house ore" end
     if string.find(src, "bundle") then return "bundle" end
     -- A sown seedbed is called "<crop> Field" (a wild plant isn't).
     if string.find(src, "seedbed") or string.find(src, "seed bed") or string.find(src, " field$") then
@@ -192,7 +194,9 @@ end
 -- the hovered name alone can be anything around you (a water barrel, a
 -- neighbour's cow). The source is only filled in when something backs it up:
 --   1. the cast names it: "Harvest & Replant Oat Seed Bundle";
---   2. a recently hovered object shares a word with an item you got:
+--   2. the cast names what you collect, "Collect Mineral Vein": the hovered
+--      object with that in its name adds the rank, "Mineral Vein Rank 3";
+--   3. a recently hovered object shares a word with an item you got:
 --      "Narcissus Field" and Narcissus, "Iron Vein" and Iron Ore.
 -- Otherwise it stays empty. The hovered name is kept as `hover` either way.
 
@@ -201,6 +205,15 @@ local function sourceFromCast(cast)
     local s = string.match(cast, "Replant (.+)$")
     if s ~= nil then return s end
     return string.match(cast, "^%a+ (.*[Bb]undle.*)$")
+end
+
+local function sourceFromCollect(cast, seen)
+    local what = string.match(cast or "", "^Collect (.+)$")
+    if what == nil then return nil end
+    for i = #seen, 1, -1 do   -- newest first
+        if string.find(string.lower(seen[i].name), string.lower(what), 1, true) then return seen[i].name end
+    end
+    return what
 end
 
 local function words(name)
@@ -276,7 +289,7 @@ local function finish()
         time = c.hms,
         epoch = c.raw,
         kind = "unknown",
-        source = sourceFromCast(p.cast) or sourceFromHover(p.items, p.seen),
+        source = sourceFromCast(p.cast) or sourceFromCollect(p.cast, p.seen) or sourceFromHover(p.items, p.seen),
         hover = p.hover,
         cast = p.cast,
         castMs = p.castMs,
