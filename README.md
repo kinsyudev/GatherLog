@@ -38,17 +38,18 @@ gather:
   (`DRAW_DOODAD_TOOLTIP`, up to 15 s before).
 
 `source` is what you gathered. The interact key ignores the mouse, so the hovered object isn't trusted on its own.
-`source` comes from the cast when the cast names it ("Harvest & Replant Oat Seed Bundle", or "Collect Mineral Vein"
-with the rank from the hovered object), or from a recently hovered
-object that shares a word with an item you got ("Narcissus Field" and Narcissus). Otherwise it is left empty.
+`source` is the seed or sapling used up when you harvest and replant in one go ("Cedar Sapling"). Otherwise it comes
+from the cast when the cast names it ("Collect Mineral Vein", with the rank from the hovered object), or from a
+recently hovered object that shares a word with an item you got ("Narcissus Field" and Narcissus). Otherwise it is left empty.
 `hover` always holds the hovered name as it was, right or wrong.
 
-A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out.
+A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out. The
+exception is a thunderstruck tree, which you loot: it is saved with 0 labor.
 
 `kind` is a best guess: a farmhouse's mineral vein is "house ore". Otherwise it comes from the source
 ("... Bundle" = bundle, "... Field" = seedbed) first, then the proficiency
 (Farming = crop, Husbandry = livestock, Gathering = plant, Mining = ore, Logging = tree, Fishing = fish), then the cast
-name. The raw fields are saved too, so you can reclassify later.
+name, then what was replanted or what came out (logs = tree, ore = ore). An instant harvest has no cast. The raw fields are saved too, so you can reclassify later.
 
 ## Files
 

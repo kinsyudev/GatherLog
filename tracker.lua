@@ -34,7 +34,8 @@ local Store = require("GatherLog/store")
 -- alone would merge a whole row of crops into one gather. It is kept
 -- only if it produced items and cost labor or gave proficiency. Mob loot
 -- has neither, so it is left out of the records (it is still in the raw
--- log).
+-- log). The exception is a tree struck by lightning: it is looted like a
+-- mob, without a cast or labor, and is kept because of what it gives.
 -- ============================================================================
 
 local Tracker = {}
@@ -43,7 +44,8 @@ local IDLE_MS = 2000          -- close a gather this long after its last event
 local CAST_WINDOW_MS = 8000   -- a cast this recent counts as the gather's action
 local TOOLTIP_WINDOW_MS = 15000
 local MAX_HOVERS = 10
-local SAME_GATHER_MS = 500    -- labor this soon after an item is the same gather's
+local SAME_GATHER_MS = 500    -- events this close together are the same gather's
+local REPLANT_TASK = 39       -- "consume": an item used up by a skill
 
 Tracker.TASK_NAMES = {
     [9] = "loot", [10] = "loot-all", [17] = "doodad-interaction",
@@ -167,6 +169,10 @@ local ACT_KIND = {
     mining = "ore", logging = "tree", fishing = "fish",
 }
 
+local function isThunderstruck(name)
+    return string.find(string.lower(name or ""), "thunderstruck", 1, true) ~= nil
+end
+
 function Tracker.Classify(rec)
     local src = string.lower(rec.source or "")
     -- The vein in a farmhouse, which gives far more than a wild one.
@@ -185,6 +191,15 @@ function Tracker.Classify(rec)
     if string.find(cast, "log") or string.find(cast, "chop") or string.find(cast, "fell") then return "tree" end
     if string.find(cast, "gather") then return "plant" end
     if string.find(cast, "harvest") then return "crop" end
+    -- An instant harvest has no cast, and at a proficiency cap no proficiency
+    -- either, so go by what was replanted or what came out.
+    if string.find(src, "sapling") then return "tree" end
+    for _, it in ipairs(rec.items or {}) do
+        local n = string.lower(it.name or "")
+        if n == "log" or isThunderstruck(n) then return "tree" end
+        if string.find(n, " ore$") then return "ore" end
+    end
+    if string.find(src, "seed") then return "crop" end
     return "unknown"
 end
 
@@ -193,10 +208,12 @@ end
 -- The interact key takes the nearest object, not the one under the mouse, so
 -- the hovered name alone can be anything around you (a water barrel, a
 -- neighbour's cow). The source is only filled in when something backs it up:
---   1. the cast names it: "Harvest & Replant Oat Seed Bundle";
---   2. the cast names what you collect, "Collect Mineral Vein": the hovered
+--   1. the seed or sapling used up to replant it. An instant harvest (enough
+--      haste) has no cast, so this is all there is to go by;
+--   2. the cast names it: "Harvest & Replant Oat Seed Bundle";
+--   3. the cast names what you collect, "Collect Mineral Vein": the hovered
 --      object with that in its name adds the rank, "Mineral Vein Rank 3";
---   3. a recently hovered object shares a word with an item you got:
+--   4. a recently hovered object shares a word with an item you got:
 --      "Narcissus Field" and Narcissus, "Iron Vein" and Iron Ore.
 -- Otherwise it stays empty. The hovered name is kept as `hover` either way.
 
@@ -280,7 +297,7 @@ local function finish()
     pending = nil
     if p == nil or #p.items == 0 then return end
     -- Gathering costs labor (and usually gives proficiency); looting a mob doesn't.
-    if p.labor <= 0 and #p.proficiency == 0 then return end
+    if p.labor <= 0 and #p.proficiency == 0 and not p.struck then return end
 
     local c, pos = p.clock, p.pos
     seq = seq + 1
@@ -289,7 +306,8 @@ local function finish()
         time = c.hms,
         epoch = c.raw,
         kind = "unknown",
-        source = sourceFromCast(p.cast) or sourceFromCollect(p.cast, p.seen) or sourceFromHover(p.items, p.seen),
+        source = p.replant or sourceFromCast(p.cast) or sourceFromCollect(p.cast, p.seen) or sourceFromHover(p.items, p.seen)
+            or (p.struck and "Thunderstruck Tree" or nil),
         hover = p.hover,
         cast = p.cast,
         castMs = p.castMs,
@@ -310,10 +328,12 @@ end
 Tracker.EVENTS = {
     "ADDED_ITEM", "LABORPOWER_CHANGED", "ACTABILITY_EXPERT_CHANGED",
     "SPELLCAST_START", "SPELLCAST_SUCCEEDED", "SPELLCAST_STOP",
-    "DRAW_DOODAD_TOOLTIP",
+    "DRAW_DOODAD_TOOLTIP", "REMOVED_ITEM",
     -- raw log only, to learn more about gathering on this server:
     "INTERACTION_START", "INTERACTION_END", "DOODAD_PHASE_MSG", "CHAT_MSG_DOODAD",
-    "ITEM_ACQUISITION_BY_LOOT", "LOOT_BAG_CLOSE", "REMOVED_ITEM",
+    "ITEM_ACQUISITION_BY_LOOT", "LOOT_BAG_CLOSE",
+    -- what the interact key would act on: ("doodad", its id)
+    "DYNAMIC_ACTION_BAR_SHOW",
 }
 
 local handlers = {}
@@ -323,10 +343,17 @@ function handlers.ADDED_ITEM(link, count, task)
     if task == nil or not GATHER_TASKS[task] then return end
     local id = itemIdFromLink(link)
     if id == nil then return end
+    local name = itemName(id)
+    local struck = isThunderstruck(name)
+    if struck and pending ~= nil and pending.labor > 0 then finish() end   -- not from the tree cut just before
     local p = touch()
+    if struck then
+        p.struck = true
+        p.cast, p.castMs = nil, nil   -- looted, so an earlier cast has nothing to do with it
+    end
     table.insert(p.items, {
         id = id,
-        name = itemName(id),
+        name = name,
         n = tonumber(count) or 1,
         grade = gradeFromLink(link),
         task = task,
@@ -337,11 +364,22 @@ end
 function handlers.LABORPOWER_CHANGED(diff)
     diff = tonumber(diff)
     if diff == nil or diff >= 0 then return end
-    -- Labor comes before the items, so labor well after them is a new gather
+    -- Labor comes once, before the items, so labor after them is a new gather
     -- (one without a cast; a cast has already closed the last gather).
-    if pending ~= nil and #pending.items > 0 and uiMsec() - pending.last > SAME_GATHER_MS then finish() end
+    if pending ~= nil and #pending.items > 0
+        and (pending.labor > 0 or pending.struck or uiMsec() - pending.last > SAME_GATHER_MS) then finish() end
     local p = touch()
     p.labor = p.labor + (-diff)
+end
+
+-- "Used: [Cedar Sapling]" between a harvest's labor and its items. Anything
+-- else used up (a potion) doesn't come at that moment.
+function handlers.REMOVED_ITEM(link, count, reason, task)
+    if reason ~= "consume" or tonumber(task) ~= REPLANT_TASK then return end
+    local p = pending
+    if p == nil or p.labor <= 0 or #p.items > 0 or uiMsec() - p.last > SAME_GATHER_MS then return end
+    local id = itemIdFromLink(link)
+    if id ~= nil then p.replant = itemName(id) end
 end
 
 function handlers.ACTABILITY_EXPERT_CHANGED(id, name, diff, final)
