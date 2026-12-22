@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-12-22)
+
+- Each gather now says which GatherLog version saved it, so the thunderstruck rate only counts trees from versions that
+  save thunderstruck trees.
+
 ## 1.0.1 (2026-12-22)
 
 - Thunderstruck trees are now saved when you loot them. 1.0.0 skipped them.

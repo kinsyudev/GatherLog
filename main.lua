@@ -23,7 +23,7 @@ local Window = require("GatherLog/window")
 local addon = {
     name = "GatherLog",
     author = "kinsyu",
-    version = "1.0.1",
+    version = "1.0.2",
     desc = "Records the yield of every gather (crops, seedbeds, trees, ore, ...) to a file",
 }
 
@@ -236,6 +236,7 @@ end
 local function OnLoad()
     Store.Settings()
     mySession = claimSession()
+    Tracker.version = addon.version
     Tracker.SetOnRecord(onRecord)
 
     eventWnd = api.Interface:CreateEmptyWindow("gatherlog_events")

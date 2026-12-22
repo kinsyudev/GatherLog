@@ -365,6 +365,7 @@ local function finish()
     seq = seq + 1
     local rec = {
         seq = seq,
+        addon = Tracker.version,   -- 1.0.0 didn't save thunderstruck trees, so the version matters later
         time = c.hms,
         epoch = c.raw,
         kind = "unknown",
