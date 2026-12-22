@@ -1,22 +1,29 @@
 # Gathering data
 
-170 gathers from 1 player, 2026-12-22.
+292 gathers from 1 player, 2026-12-22.
 
 Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the files next to it are generated from the files players send in.
 
 **Likely** is the 95% confidence interval of the number before it: the more gathers there are, the narrower it gets. Treat anything with few gathers or only one player as a first impression.
 
 
+## Thunderstruck trees
+
+0 of 4 trees (0%, likely 0 to 48.99%), from 1 player.
+
+Lightning strikes a tree while it grows, so this is struck trees out of all trees cut or looted. It is only right if players log every tree, not just the lucky ones. GatherLog 1.0.0 did not save thunderstruck trees.
+
+
 ## Oat Seed Bundle (bundle)
 
-100 gathers, 1 player, 16 labor on average.
+218 gathers, 1 player, 16 labor on average.
 
 | Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
 |---|---|---|---|---|---|
-| Oats | 100% | 96.3 to 100% | 23.9 | 23.4 to 24.4 | 20 to 28 |
-| Hay Bale | 100% | 96.3 to 100% | 3.2 | 3 to 3.3 | 2 to 4 |
-| Bait Worm | 100% | 96.3 to 100% | 1 | 1 | 1 |
-| Royal Seed | 9% | 4.8 to 16.2% | 0.09 | 0.03 to 0.15 | 1 |
+| Oats | 100% | 98.3 to 100% | 24 | 23.6 to 24.3 | 20 to 28 |
+| Hay Bale | 100% | 98.3 to 100% | 3.1 | 2.9 to 3.2 | 2 to 4 |
+| Bait Worm | 100% | 98.3 to 100% | 1 | 1 | 1 |
+| Royal Seed | 7.3% | 4.6 to 11.6% | 0.07 | 0.04 to 0.11 | 1 |
 
 ## Narcissus Seed Bundle (bundle)
 
@@ -50,6 +57,14 @@ Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the f
 | Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
 |---|---|---|---|---|---|
 | Mushroom | 100% | 51 to 100% | 135 | 128 to 142 | 127 to 142 |
+
+## Beech Tree (tree)
+
+1 gather, 1 player, 24 labor on average.
+
+| Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
+|---|---|---|---|---|---|
+| Log | 100% | 20.6 to 100% | 6 |  | 6 |
 
 ## Mineral Vein Rank 3 (house ore)
 
