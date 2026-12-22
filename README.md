@@ -66,7 +66,7 @@ All in `GatherLog/.data/`:
 One record:
 
 ```lua
-{ seq = 1, time = "22:40:00", epoch = "1797889200", kind = "crop", source = "Potato",
+{ seq = 1, addon = "1.0.2", time = "22:40:00", epoch = "1797889200", kind = "crop", source = "Potato",
   cast = "Harvesting", castMs = 2000, labor = 5,
   proficiency = { { id = 6, name = "Farming", gain = 25, total = 123456 } },
   tasks = { loot = true }, zone = 24, x = "12345.7", y = "6789.0", z = "150.5",
