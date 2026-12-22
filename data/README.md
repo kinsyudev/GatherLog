@@ -1,18 +1,20 @@
 # Gathering data
 
-292 gathers from 1 player, 2026-12-22.
+2,008 gathers from 2 players, 2026-12-22.
 
 Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the files next to it are generated from the files players send in.
 
 **Likely** is the 95% confidence interval of the number before it: the more gathers there are, the narrower it gets. Treat anything with few gathers or only one player as a first impression.
 
 
-## Thunderstruck trees
+## Cedar Tree (tree)
 
-0 of 4 trees (0%, likely 0 to 48.99%), from 1 player.
+1,716 gathers, 1 player, 6 labor on average.
 
-Lightning strikes a tree while it grows, so this is struck trees out of all trees cut or looted. It is only right if players log every tree, not just the lucky ones. GatherLog 1.0.0 did not save thunderstruck trees.
-
+| Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
+|---|---|---|---|---|---|
+| Log | 100% | 99.8 to 100% | 7.7 | 7.7 | 7 to 8 |
+| Heavy Hardwood | 9.1% | 7.8 to 10.5% | 0.09 | 0.08 to 0.1 | 1 |
 
 ## Oat Seed Bundle (bundle)
 
