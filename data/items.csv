@@ -417,3 +417,5 @@ gather,player,date,kind,source,cast,labor,proficiency,level_from,zone,item_id,it
 167,1,2026-12-22,seedbed,Mushroom Field,Gather,30,,,14,14630,Mushroom,140,0
 168,1,2026-12-22,seedbed,Mushroom Field,Gather,30,,,14,14630,Mushroom,131,0
 169,1,2026-12-22,seedbed,Mushroom Field,Gather,30,,,14,14630,Mushroom,142,0
+170,1,2026-12-22,house ore,Mineral Vein Rank 3,Collect Mineral Vein,480,,,14,8008,Raw Stone,116,0
+170,1,2026-12-22,house ore,Mineral Vein Rank 3,Collect Mineral Vein,480,,,14,8022,Iron Ore,253,0

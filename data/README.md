@@ -1,6 +1,6 @@
 # Gathering data
 
-169 gathers from 1 player, 2026-12-22.
+170 gathers from 1 player, 2026-12-22.
 
 Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the files next to it are generated from the files players send in.
 
@@ -50,6 +50,15 @@ Recorded in ArcheAge Classic with [GatherLog](../README.md). This page and the f
 | Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
 |---|---|---|---|---|---|
 | Mushroom | 100% | 51 to 100% | 135 | 128 to 142 | 127 to 142 |
+
+## Mineral Vein Rank 3 (house ore)
+
+1 gather, 1 player, 480 labor on average.
+
+| Item | Drop rate | Likely | Average per gather | Likely | Amount when it drops |
+|---|---|---|---|---|---|
+| Iron Ore | 100% | 20.6 to 100% | 253 |  | 253 |
+| Raw Stone | 100% | 20.6 to 100% | 116 |  | 116 |
 
 ## Worm Compost (crop)
 

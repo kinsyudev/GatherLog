@@ -7,5 +7,7 @@ bundle,Oat Seed Bundle,Farming,120000,27142,Bait Worm,100,1,100.0,16.0,100,100.0
 bundle,Oat Seed Bundle,Farming,120000,42343,Royal Seed,100,1,100.0,16.0,9,9.0,4.81,16.23,9,0.09,0.034,0.146,1,1
 crop,Worm Compost,Farming,120000,27142,Bait Worm,1,1,100.0,12.0,1,100.0,20.65,100.0,52,52.0,,,52,52
 crop,Worm-Filled Compost,Farming,120000,27142,Bait Worm,15,1,100.0,12.0,15,100.0,79.61,100.0,761,50.733,49.028,52.438,45,54
+house ore,Mineral Vein Rank 3,,,8022,Iron Ore,1,1,100.0,480.0,1,100.0,20.65,100.0,253,253.0,,,253,253
+house ore,Mineral Vein Rank 3,,,8008,Raw Stone,1,1,100.0,480.0,1,100.0,20.65,100.0,116,116.0,,,116,116
 seedbed,Mushroom Field,,,14630,Mushroom,4,1,100.0,30.0,4,100.0,51.01,100.0,540,135.0,127.979,142.021,127,142
 seedbed,Narcissus Field,,,3667,Narcissus,9,1,100.0,30.0,9,100.0,70.08,100.0,1197,133.0,126.75,139.25,122,145
