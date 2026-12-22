@@ -3,6 +3,10 @@
 Records what every gather gives you (farm crops, seedbeds, trees, ore, livestock, wild plants) and saves it to a
 file per day for later processing.
 
+**[See the data gathered so far](data/README.md).** The goal is to collect gathers as a community and turn them into an
+open source of ArcheAge Classic gathering yields. To help, send your files: see
+[Getting the data out](#getting-the-data-out).
+
 ## Install
 
 **With the Classic Addon Manager:** search for *GatherLog* and install.

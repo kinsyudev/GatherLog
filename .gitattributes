@@ -1,0 +1,2 @@
+# keep the data out of the add-on download
+/data export-ignore
