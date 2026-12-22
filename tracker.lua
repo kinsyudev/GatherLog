@@ -45,6 +45,7 @@ local CAST_WINDOW_MS = 8000   -- a cast this recent counts as the gather's actio
 local TOOLTIP_WINDOW_MS = 15000
 local MAX_HOVERS = 10
 local SAME_GATHER_MS = 500    -- events this close together are the same gather's
+local REPLANT_MS = 150
 local REPLANT_TASK = 39       -- "consume": an item used up by a skill
 
 Tracker.TASK_NAMES = {
@@ -214,7 +215,8 @@ end
 --   3. the cast names what you collect, "Collect Mineral Vein": the hovered
 --      object with that in its name adds the rank, "Mineral Vein Rank 3";
 --   4. a recently hovered object shares a word with an item you got:
---      "Narcissus Field" and Narcissus, "Iron Vein" and Iron Ore.
+--      "Narcissus Field" and Narcissus, "Iron Vein" and Iron Ore;
+--   5. you got logs and hovered one kind of tree.
 -- Otherwise it stays empty. The hovered name is kept as `hover` either way.
 
 local function sourceFromCast(cast)
@@ -242,19 +244,79 @@ local function words(name)
     return out
 end
 
-local function sourceFromHover(items, seen)
-    local got = {}
+-- One name for all of a plant's stages, and for its seed: "Mature Oat Bundle"
+-- and "Small Oat Seed Bundle" are an "Oat Seed Bundle", "Fruited Beech Tree"
+-- and "Beech Sapling" a "Beech Tree".
+local STAGES = { small = true, young = true, mature = true, fruited = true, dying = true }
+
+local function plantName(name)
+    local first, rest = string.match(name, "^(%a+) (.+)$")
+    if first ~= nil and STAGES[string.lower(first)] then name = rest end
+    local plant = string.match(name, "^(.+) Bundle$")
+    if plant ~= nil and not string.find(plant, "Seed$") then return plant .. " Seed Bundle" end
+    plant = string.match(name, "^(.+) Sapling$")
+    if plant ~= nil then return plant .. " Tree" end
+    return name
+end
+
+-- A bundle gives a pile of its crop plus one Bait Worm (every one of the 258
+-- checked did, and no seedbed), so it isn't mixed up with a seedbed of the
+-- same crop next to it.
+local BAIT_WORM = "27142"
+local BUNDLE_MIN = 10
+
+local function bundleCrop(items)
+    local crop, worm = nil, false
     for _, it in ipairs(items) do
-        for w in pairs(words(it.name)) do got[w] = true end
+        if it.id == BAIT_WORM then worm = true
+        elseif it.n >= BUNDLE_MIN and crop == nil then crop = it end
     end
-    for i = #seen, 1, -1 do   -- newest first
-        local name = seen[i].name
-        -- a bundle is always named by its cast, so this one is just nearby
-        if not string.find(string.lower(name), "bundle") then
-            for w in pairs(words(name)) do
-                if got[w] then return name end
+    if worm then return crop end
+    return nil
+end
+
+local bundleOf = {}   -- crop's item id -> its bundle, for when nothing was hovered
+
+local function sharesWord(name, got)
+    for w in pairs(words(name)) do
+        if got[w] then return true end
+    end
+    return false
+end
+
+local function sourceFromHover(items, seen)
+    local crop = bundleCrop(items)
+    if crop ~= nil then
+        local got = words(crop.name)
+        for i = #seen, 1, -1 do   -- newest first
+            if string.find(seen[i].name, "Bundle$") and sharesWord(seen[i].name, got) then
+                return plantName(seen[i].name)
             end
         end
+        if bundleOf[crop.id] ~= nil then return bundleOf[crop.id] end
+    end
+
+    local got, logs = {}, false
+    for _, it in ipairs(items) do
+        for w in pairs(words(it.name)) do got[w] = true end
+        if it.name == "Log" then logs = true end
+    end
+    for i = #seen, 1, -1 do
+        local name = seen[i].name
+        if not string.find(name, "Bundle$") and sharesWord(name, got) then return name end
+    end
+    -- Every tree gives plain logs, so only go by the hovered tree if you
+    -- hovered no other kind of tree.
+    if logs then
+        local tree = nil
+        for _, h in ipairs(seen) do
+            if string.find(h.name, " Tree$") and not isThunderstruck(h.name) then
+                local name = plantName(h.name)
+                if tree ~= nil and tree ~= name then return nil end
+                tree = name
+            end
+        end
+        return tree
     end
     return nil
 end
@@ -319,6 +381,10 @@ local function finish()
         x = pos.x, y = pos.y, z = pos.z,
     }
     rec.kind = Tracker.Classify(rec)
+    if rec.kind == "bundle" then
+        local crop = bundleCrop(rec.items)
+        if crop ~= nil then bundleOf[crop.id] = rec.source end
+    end
     Store.AddRecord(c.key, rec)
     if onRecord ~= nil then pcall(onRecord, rec) end
 end
@@ -332,8 +398,6 @@ Tracker.EVENTS = {
     -- raw log only, to learn more about gathering on this server:
     "INTERACTION_START", "INTERACTION_END", "DOODAD_PHASE_MSG", "CHAT_MSG_DOODAD",
     "ITEM_ACQUISITION_BY_LOOT", "LOOT_BAG_CLOSE",
-    -- what the interact key would act on: ("doodad", its id)
-    "DYNAMIC_ACTION_BAR_SHOW",
 }
 
 local handlers = {}
@@ -372,14 +436,15 @@ function handlers.LABORPOWER_CHANGED(diff)
     p.labor = p.labor + (-diff)
 end
 
--- "Used: [Cedar Sapling]" between a harvest's labor and its items. Anything
--- else used up (a potion) doesn't come at that moment.
+-- "Used: [Cedar Sapling]" comes with the harvest's items, just before or just
+-- after them. Anything else used up (a labor potion) comes at its own time.
 function handlers.REMOVED_ITEM(link, count, reason, task)
     if reason ~= "consume" or tonumber(task) ~= REPLANT_TASK then return end
     local p = pending
-    if p == nil or p.labor <= 0 or #p.items > 0 or uiMsec() - p.last > SAME_GATHER_MS then return end
+    if p == nil or p.labor <= 0 or p.replant ~= nil or uiMsec() - p.last > REPLANT_MS then return end
     local id = itemIdFromLink(link)
-    if id ~= nil then p.replant = itemName(id) end
+    local name = id ~= nil and itemName(id) or nil
+    if name ~= nil then p.replant = plantName(name) end
 end
 
 function handlers.ACTABILITY_EXPERT_CHANGED(id, name, diff, final)

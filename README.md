@@ -38,9 +38,10 @@ gather:
   (`DRAW_DOODAD_TOOLTIP`, up to 15 s before).
 
 `source` is what you gathered. The interact key ignores the mouse, so the hovered object isn't trusted on its own.
-`source` is the seed or sapling used up when you harvest and replant in one go ("Cedar Sapling"). Otherwise it comes
+`source` is what the seed or sapling grows into when you harvest and replant in one go ("Cedar Tree"). Otherwise it comes
 from the cast when the cast names it ("Collect Mineral Vein", with the rank from the hovered object), or from a
-recently hovered object that shares a word with an item you got ("Narcissus Field" and Narcissus). Otherwise it is left empty.
+recently hovered object that shares a word with an item you got ("Narcissus Field" and Narcissus). For logs it is the tree you hovered, if you hovered only one kind. Otherwise it
+is left empty. All stages of a plant get one name, so a "Mature Oat Bundle" is an "Oat Seed Bundle".
 `hover` always holds the hovered name as it was, right or wrong.
 
 A gather is saved only if it gave items **and** cost labor or gave proficiency, so monster loot is left out. The
